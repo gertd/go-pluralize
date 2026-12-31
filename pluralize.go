@@ -160,7 +160,9 @@ func (c *Client) interpolate(str string, args []string) string {
 
 	for _, submatch := range c.interpolateExpr.FindAllStringSubmatch(str, -1) {
 		element, _ := strconv.Atoi(submatch[1])
-		lookup[submatch[0]] = args[element]
+		if element < len(args) {
+			lookup[submatch[0]] = args[element]
+		}
 	}
 
 	result := c.interpolateExpr.ReplaceAllStringFunc(str, func(repl string) string {
@@ -215,6 +217,11 @@ func sanitizeRule(rule string) *regexp.Regexp {
 }
 
 func restoreCase(word string, token string) string {
+	// Empty replacements have no case to restore.
+	if token == "" {
+		return token
+	}
+
 	// Tokens are an exact match.
 	if word == token {
 		return token
