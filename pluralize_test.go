@@ -953,3 +953,40 @@ func pluralTests() []TestEntry {
 		{`passerby`, `passersby`},
 	}
 }
+
+func TestRuleReplacementCaptures(t *testing.T) {
+	tests := []struct {
+		name        string
+		pattern     string
+		replacement string
+		input       string
+		expected    string
+	}{
+		{"missing capture", "(?i)^(cat)$", "$2cats", "cat", "cats"},
+		{"two-digit capture index", "(?i)^(cat)$", "$99cats", "cat", "cats"},
+		{"empty replacement keeps title case safe", "(?i)^(cat)$", "$2", "Cat", ""},
+		{"unmatched optional capture", "(?i)^(cat)(s)?$", "$2$1s", "Cat", "Cats"},
+		{"whole match", "(?i)^(cat)$", "$0s", "CAT", "CATS"},
+		{"explicit empty replacement", "(?i)^(cat)$", "", "Cat", ""},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client := NewClient()
+			client.AddPluralRule(test.pattern, test.replacement)
+
+			if actual := client.Plural(test.input); actual != test.expected {
+				t.Errorf("Plural(%q) = %q, want %q", test.input, actual, test.expected)
+			}
+		})
+	}
+}
+
+func TestSingularRuleMissingCapture(t *testing.T) {
+	client := NewClient()
+	client.AddSingularRule("(?i)^(cats)$", "$4cat")
+
+	if actual := client.Singular("Cats"); actual != "Cat" {
+		t.Errorf("Singular(%q) = %q, want %q", "Cats", actual, "Cat")
+	}
+}
