@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Rule -- pluralize rule expression and replacement value.
@@ -231,8 +233,10 @@ func restoreCase(word string, token string) string {
 	}
 
 	// Title cased words. E.g. "Title".
-	if word[:1] == strings.ToUpper(word[:1]) {
-		return strings.ToUpper(token[:1]) + strings.ToLower(token[1:])
+	wordFirst, wordFirstWidth := utf8.DecodeRuneInString(word)
+	if word[:wordFirstWidth] == strings.ToUpper(word[:wordFirstWidth]) || unicode.IsTitle(wordFirst) {
+		_, tokenFirstWidth := utf8.DecodeRuneInString(token)
+		return strings.ToTitle(token[:tokenFirstWidth]) + strings.ToLower(token[tokenFirstWidth:])
 	}
 
 	// Lower cased words. E.g. "test".
